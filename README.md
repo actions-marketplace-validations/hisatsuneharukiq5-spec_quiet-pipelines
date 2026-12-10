@@ -29,7 +29,7 @@ quiet-pipelines checks whether the output actually appeared, not whether the job
     `quota`, `code_bug` or `unknown`, with quoted evidence and steps for a human.
   - Low-confidence answers are forced to `unknown` in code, so a guess is never presented as a cause.
   - Separately, it scans the logs of **successful** runs for failures that were swallowed
-    (`git push || true`, `continue-on-error`): 401/403, `invalid_grant`, `quotaExceeded`,
+    (`git push || true`, `continue-on-error`): HTTP 401/403, `invalid_grant`, `quotaExceeded`,
     tracebacks and the like.
 - **Expiry ledger.**
   - You list everything that can expire: tokens, PATs, API keys, model names and free tiers.

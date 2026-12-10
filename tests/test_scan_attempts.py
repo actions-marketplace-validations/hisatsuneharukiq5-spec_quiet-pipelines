@@ -38,6 +38,20 @@ def test_scan_log_finds_swallowed_errors_with_steps_and_redaction():
     assert not any("max_tokens" in h[2] for h in hits)
 
 
+@pytest.mark.parametrize("line, hit", [
+    ("frame=  401 fps= 22 q=22.0 size=   16384KiB time=00:00:13.30 bitrate=10091.6kbits/s", False),
+    ("Downloaded 403 files", False),
+    ("requests.exceptions.HTTPError: 401 Client Error: Unauthorized for url: https://x", True),
+    ("HTTP/2 403", True),
+    ('{"error": {"code": 403, "message": "quota"}}', True),
+    ("status code 401", True),
+    ("urllib.error.HTTPError: HTTP Error 403: Forbidden", True),
+])
+def test_401_and_403_need_http_context(line, hit):
+    log = f"2026-11-16T00:00:00.0000000Z ##[group]Run job\n2026-11-16T00:00:01.0000000Z {line}\n"
+    assert bool(scan_log(log, *pats(), limit=5)) is hit
+
+
 def test_scan_log_ignore_limit_and_custom_patterns():
     assert len(scan_log(LOG, *pats(ignore=[r"Permission to"]), limit=10)) == 2
     assert len(scan_log(LOG, *pats(), limit=1)) == 1

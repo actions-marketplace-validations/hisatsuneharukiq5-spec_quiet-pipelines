@@ -81,7 +81,7 @@ log_scan:                                # warnings for failures hidden in GREEN
   workflows: []                          # empty = the `workflows` listed on the checks above
   lookback_hours: 24
   max_runs: 10
-  # patterns: [...]                      # replaces the defaults (403/401, denied, invalid_grant, quotaExceeded, ...)
+  # patterns: [...]                      # replaces the defaults (HTTP 401/403, denied, invalid_grant, quotaExceeded, ...)
   extra_patterns: []                     # added to the defaults
   ignore: []                             # regexes for known-harmless lines
 

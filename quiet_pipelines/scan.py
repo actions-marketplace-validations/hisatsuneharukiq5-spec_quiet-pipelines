@@ -12,7 +12,9 @@ from typing import Any
 from .redact import redact
 
 DEFAULT_PATTERNS = [
-    r"\b40[13]\b",
+    # HTTP 401/403 only with HTTP context, so bare numbers (ffmpeg "frame= 401", file counts) don't match
+    r"\b(?:HTTP(?:/[\d.]+)?|status(?:\s*code)?|code|error|returned|response)\W{0,3}40[13]\b"
+    r"|\b40[13]\W{0,3}(?:Unauthorized|Forbidden|Client Error)",
     r"\bdenied\b",
     r"\binvalid_grant\b",
     r"\bquotaExceeded\b",
