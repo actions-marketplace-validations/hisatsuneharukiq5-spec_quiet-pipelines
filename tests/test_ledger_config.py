@@ -58,7 +58,8 @@ def test_ledger_stale_disabled():
 
 def test_example_config_is_valid():
     cfg = load(EXAMPLE)
-    assert [c["type"] for c in cfg.checks] == ["youtube_latest_upload", "rss_freshness", "http_freshness", "repo_file_freshness"]
+    assert [c["type"] for c in cfg.checks] == ["youtube_latest_upload", "rss_freshness", "http_freshness",
+                                                "repo_file_freshness", "jsonl_rows"]
     assert cfg.checks[0]["max_age_hours"] == 36 and cfg.checks[1]["max_age_hours"] == 192   # defaults merged, override kept
     assert cfg.diagnose.model == "claude-sonnet-5-5" and cfg.issues.label == "quiet-pipelines"
     assert evaluate(cfg.ledger_items, TODAY).invalid == []

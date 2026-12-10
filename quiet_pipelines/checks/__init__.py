@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from .base import BaseCheck, CheckError, CheckResult  # noqa: F401
 from .feeds import HttpFreshness, RssFreshness
+from .jsonl_rows import JsonlRows
 from .repo import RepoFileFreshness
 from .youtube import YouTubeLatestUpload
 
@@ -26,7 +27,7 @@ def register(cls: type[BaseCheck]) -> type[BaseCheck]:
     return cls
 
 
-for _cls in (YouTubeLatestUpload, RssFreshness, HttpFreshness, RepoFileFreshness):
+for _cls in (YouTubeLatestUpload, RssFreshness, HttpFreshness, RepoFileFreshness, JsonlRows):
     register(_cls)
 
 

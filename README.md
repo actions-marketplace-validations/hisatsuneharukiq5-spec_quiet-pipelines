@@ -20,6 +20,7 @@ quiet-pipelines checks whether the output actually appeared, not whether the job
   | `rss_freshness` | newest item in an RSS/Atom feed |
   | `http_freshness` | an endpoint's own "updated" time (`Last-Modified`, a JSON field, or a regex) |
   | `repo_file_freshness` | last commit that touched a file (e.g. a registry your pipeline commits) |
+  | `jsonl_rows` | the JSONL file each run writes: is it new, and does it hold about as many rows as usual? ([details](#row-counts-jsonl_rows)) |
 
 - **Log inspection.**
   - When a check turns abnormal, it reads the newest failed run of the workflows you list.
@@ -44,6 +45,8 @@ quiet-pipelines checks whether the output actually appeared, not whether the job
 - **The content of the output.** It knows *that* a new video, post or file appeared, not
   whether it is right. A video that was published without its custom thumbnail looks
   healthy to quiet-pipelines. I had exactly that case, without anyone noticing.
+  `jsonl_rows` goes one step further and counts rows, but a row with wrong data in it still
+  counts as a row.
 - **The whole of a huge log.** The diagnosis sends an excerpt of at most `max_log_chars`
   (60,000 by default): the error-like lines from the beginning plus the end of the log. If the
   real error sits in the middle of a 30 MB test log, the diagnosis will not see it, and it
@@ -169,7 +172,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: hisatsuneharukiq5-spec/quiet-pipelines@v0.1.1
+      - uses: hisatsuneharukiq5-spec/quiet-pipelines@v0.2.0
         env:
           YT_TOKEN_JSON: ${{ secrets.YT_TOKEN_JSON }}
         with:
@@ -188,6 +191,60 @@ quiet-pipelines check         # outcome checks only
 quiet-pipelines ledger        # expiry ledger only
 GITHUB_REPOSITORY=owner/repo GITHUB_TOKEN=... quiet-pipelines run --dry-run
 ```
+
+## Row counts (`jsonl_rows`)
+
+A job that writes a new JSONL file on every run can deliver its file on time and still have
+written almost nothing into it. `jsonl_rows` counts the rows itself, one row per line that
+parses as JSON, and compares each run with the median of the runs before it. It never reads
+a number the job prints about itself.
+
+```yaml
+checks:
+  - name: profiles-export
+    type: jsonl_rows
+    path: /data/exports/profiles/*.jsonl   # one new file per run (*.jsonl.gz works too)
+    max_age_hours: 36                      # no new file for this long -> no_output
+    window: 7                              # compare with the median of the last 7 runs
+    min_ratio: 0.5                         # flag a run below half of that median (0 turns it off)
+    # min_rows: 1                          # a floor in rows, for jobs that write only a handful
+```
+
+- **Always flagged:** a run with zero rows (unless `allow_zero: true`), and a file whose last
+  line is not valid JSON, which usually means the job died while writing (category `bad_output`).
+  A run below the line is `low_output`.
+- **The line is set per job.** A share of the median suits a job that writes thousands of rows.
+  For a job that writes a handful, the median is too jumpy for a share (half of 4 is 2), so set
+  `min_ratio: 0` and a floor such as `min_rows: 1`. The median is used once `min_history`
+  runs (3 by default) are on record.
+- **No calendar of days off.** A quiet weekend or holiday only gets flagged if it falls below
+  the line, and a few quiet days barely move a median. If your quiet days write less than half
+  of a normal day, lower `min_ratio` for that job.
+- **Where the counts live.** Each file is counted once, and the result goes into
+  `.quiet-pipelines-counts.jsonl` in the same folder, one line per run (file, rows, when it was
+  counted). Old output files can be deleted without losing the history. `counts_file` puts it
+  somewhere else; it is required when `path` has a wildcard in its folder part.
+- **The first check** records every file already on disk as history and judges only the newest
+  run. After that, each run counted since the last check is judged on its own, so a bad run in
+  the middle is not hidden by a good one after it.
+- **Files still being written** wait for the next check: anything modified in the last
+  `settle_minutes` (10 by default) is not counted yet.
+- **The Issue** shows the run's row count next to the median and the line, and the counts of
+  the recent runs, so a quiet Sunday and a real drop look different at a glance.
+
+The files have to be on a disk quiet-pipelines can read, so run it from cron next to the job.
+On GitHub-hosted runners the disk is wiped after every job, and the counts file with it.
+
+```bash
+# exits 1 when a check looks off
+quiet-pipelines check --config /etc/quiet-pipelines.yml
+# the same, and it also opens, updates and closes the Issue in the repository you name
+GITHUB_REPOSITORY=owner/repo GITHUB_TOKEN=... quiet-pipelines run --config /etc/quiet-pipelines.yml
+```
+
+The token for `run` needs `issues: write` on that repository, plus `actions: read` if
+`log_scan` stays on. For a job that does not run in GitHub Actions, turn `log_scan` and
+`diagnose` off: there are no Actions logs to read.
 
 ## License
 
