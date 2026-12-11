@@ -35,6 +35,15 @@ checks:
     ignore_authors: []                   # e.g. a bot that only touches timestamps
     workflows: [daily_post.yml]
 
+  # 5) A job that writes a new JSONL file on every run (run quiet-pipelines from cron next to it).
+  #    Counts the rows itself and compares each run with the median of the last 7 runs.
+  - name: profiles-export
+    type: jsonl_rows
+    path: /data/exports/profiles/*.jsonl
+    min_ratio: 0.5                       # flag a run below half of the median; 0 turns it off
+    # min_rows: 1                        # a floor in rows, for jobs that write only a handful
+    # counts_file: /var/lib/quiet-pipelines/profiles-counts.jsonl   # default: next to the outputs
+
 ledger:
   warn_within_days: 30
   stale_after_days: 30
@@ -72,7 +81,7 @@ log_scan:                                # warnings for failures hidden in GREEN
   workflows: []                          # empty = the `workflows` listed on the checks above
   lookback_hours: 24
   max_runs: 10
-  # patterns: [...]                      # replaces the defaults (403/401, denied, invalid_grant, quotaExceeded, ...)
+  # patterns: [...]                      # replaces the defaults (HTTP 401/403, denied, invalid_grant, quotaExceeded, ...)
   extra_patterns: []                     # added to the defaults
   ignore: []                             # regexes for known-harmless lines
 

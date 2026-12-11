@@ -24,6 +24,8 @@ QUOTA = "quota"                # rate limit or daily quota exhausted
 UNREACHABLE = "unreachable"    # DNS / timeout / 5xx
 CONFIG = "config"              # bad settings in quiet-pipelines.yml / missing env
 API_ERROR = "api_error"        # unexpected API response
+LOW_OUTPUT = "low_output"      # a run wrote far fewer rows than usual (or none)
+BAD_OUTPUT = "bad_output"      # the output ends in a broken line: the job likely died mid-write
 
 
 @dataclass
